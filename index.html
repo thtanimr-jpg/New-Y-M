@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="theme-color" content="#eaf3ff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='80' font-size='80'>🎄</text></svg>">
+<link rel="manifest" href='data:application/manifest+json,{"name":"Москва 1–6 января","short_name":"Москва 🎄","start_url":".","display":"standalone","background_color":"#f5f9ff","theme_color":"#eaf3ff","icons":[{"src":"data:image/svg+xml,<svg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27><text y=%2780%27 font-size=%2780%27>🎄</text></svg>","sizes":"any","type":"image/svg+xml"}]}'>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>🎄 Москва, 1–6 января — планировщик поездки</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+:root{
+  --bg:#f6f7fb; --card:#ffffff; --card2:#f0f3fa; --gold:#b8860b; --gold2:#e8b64c;
+  --text:#1c2340; --muted:#6b7390; --line:#e2e7f2;
+  --blue:#2563eb; --green:#16a34a; --orange:#ea580c; --red:#dc2626;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter','Segoe UI',Arial,sans-serif;color:#233452;background:linear-gradient(165deg,#f7fafe 0%,#eef5fc 55%,#e7f0fa 100%);color:var(--text);min-height:100vh}
+header{padding:0;text-align:center}
+header h1{font-family:'Nunito',sans-serif;font-size:clamp(28px,6vw,44px);letter-spacing:.3px;color:#2c4a77;font-weight:800;line-height:1.15}
+header p{color:#5d789e;margin-top:6px;font-size:14px;letter-spacing:.3px}
+nav{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:16px 12px;position:sticky;top:0;backdrop-filter:blur(4px);background:transparent;border-bottom:1px solid transparent;z-index:500;border-bottom:1px solid var(--line)}
+nav button{background:rgba(255,255,255,.85);color:var(--muted);border:1px solid #d5dbea;padding:9px 16px;border-radius:22px;cursor:pointer;font-size:14px;transition:.2s}
+nav button:hover{color:#2c4a77;border-color:#9cc0f0}
+nav button.active{background:#4a7fd4;color:#fff;font-weight:600;border-color:#4a7fd4;box-shadow:0 4px 12px rgba(74,127,212,.25)}
+main{max-width:1080px;margin:0 auto;padding:20px 14px 60px}
+.tab{display:none;animation:fade .3s}
+.tab.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:16px;box-shadow:0 2px 10px rgba(28,35,64,.06)}
+.card h2{font-family:'Nunito',sans-serif;font-size:18.5px;margin-bottom:12px;color:#2c4a77;font-weight:800;letter-spacing:.2px}
+.card h3{font-size:15px;margin:14px 0 8px;color:#1c2340}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{color:var(--muted);text-align:left;font-weight:600;padding:8px 10px;border-bottom:1px solid var(--line)}
+td{padding:8px 10px;border-bottom:1px solid #eef1f7}
+tr:last-child td{border-bottom:none}
+.total td{font-weight:700;color:#2c4a77;font-size:15px;background:#eef4fd}
+.num{text-align:right;white-space:nowrap}
+.tag{display:inline-block;background:#eef4fd;color:#4a6b96;border-radius:12px;padding:2px 10px;font-size:12px;margin:2px 3px 2px 0;border:1px solid #d7e5f7}
+.warn{background:#fff5f5;border-left:3px solid #e88a9a;padding:10px 14px;border-radius:8px;font-size:14px;margin:10px 0;color:#6b3a44}
+.tip{background:#eaf3ff;border-left:3px solid #4a7fd4;padding:10px 14px;border-radius:8px;font-size:14px;margin:10px 0;color:#23406b}
+ul.check{list-style:none}
+ul.check li{padding:9px 6px;border-bottom:1px solid #eef1f7;display:flex;align-items:center;gap:10px;cursor:pointer;user-select:none}
+ul.check li:last-child{border-bottom:none}
+ul.check input{width:18px;height:18px;accent-color:#4a7fd4;cursor:pointer}
+ul.check li.done span{color:#a0a6bd;text-decoration:line-through}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.timeline{border-left:2px solid #d5dbea;margin-left:8px;padding-left:18px}
+.tl-item{position:relative;padding:8px 0 14px}
+.tl-item::before{content:'';position:absolute;left:-25px;top:14px;width:10px;height:10px;border-radius:50%;background:#7da7e8;box-shadow:0 0 0 3px rgba(125,167,232,.25)}
+.tl-time{font-weight:700;color:#4a7fd4;font-size:13px}
+.weather-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:12px}
+.wday{background:#eef4fd;border-radius:14px;padding:12px;text-align:center;border:1px solid #d7e5f7}
+.wday .d{color:var(--muted);font-size:12px}
+.wday .t{font-size:20px;font-weight:700;margin:4px 0;color:#2c4a77}
+.wday .ico{font-size:26px}
+.badge{display:inline-block;padding:3px 10px;border-radius:14px;font-size:12px;font-weight:600}
+.b-blue{background:#eff6ff;color:#1d4ed8}.b-orange{background:#fff7ed;color:#c2410c}
+.b-green{background:#f0fdf4;color:#15803d}.b-purple{background:#f5f3ff;color:#6d28d9}
+a{color:#1d4ed8}
+.dayblock{margin-bottom:22px}
+.dayblock h2{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.meals{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:10px}
+.meal{background:#eef4fd;border-radius:14px;padding:14px;border:1px solid #d7e5f7}
+.meal .mlabel{font-size:12px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;margin-bottom:6px}
+.meal.breakfast .mlabel{color:#b45309}.meal.lunch .mlabel{color:#15803d}.meal.dinner .mlabel{color:#be123c}
+.meal .where{display:inline-block;font-size:11px;padding:2px 8px;border-radius:10px;margin-bottom:8px}
+.m-train{background:#eff6ff;color:#1d4ed8}.m-home{background:#f0fdf4;color:#15803d}.m-city{background:#fff7ed;color:#c2410c}
+.meal .dish{font-size:14.5px;line-height:1.5;color:#1c2340}
+.meal .cost{color:#2c4a77;font-weight:600;font-size:13px;margin-top:8px}
+.mapswitch{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.mapswitch button{background:#eef1f9;color:#475069;border:1px solid #d5dbea;padding:8px 14px;border-radius:20px;cursor:pointer;font-size:13px}
+.mapswitch button.active{background:#e8b64c;color:#3a2c05;font-weight:600;border-color:#e8b64c}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
+
+.pwa-tip{background:linear-gradient(135deg,#eaf3ff,#f6faff);border:1px dashed #9cc0f0;border-radius:14px;padding:12px 16px;font-size:13.5px;color:#23406b;margin:16px 0}
+
+/* падающий снег */
+.snow{position:fixed;top:-10vh;left:0;width:100%;height:100vh;pointer-events:none;z-index:400;overflow:hidden}
+.snow span{position:absolute;top:-5vh;color:#cfe0f5;text-shadow:0 0 4px #fff;animation:fall linear infinite;opacity:.85;user-select:none}
+@keyframes fall{to{transform:translateY(115vh) translateX(4vw);}}
+.snow span:nth-child(1){left:4%;font-size:14px;animation-duration:13s;animation-delay:0s}
+.snow span:nth-child(2){left:14%;font-size:10px;animation-duration:17s;animation-delay:2s}
+.snow span:nth-child(3){left:24%;font-size:16px;animation-duration:11s;animation-delay:4s}
+.snow span:nth-child(4){left:34%;font-size:9px;animation-duration:19s;animation-delay:1s}
+.snow span:nth-child(5){left:44%;font-size:13px;animation-duration:15s;animation-delay:3s}
+.snow span:nth-child(6){left:54%;font-size:11px;animation-duration:18s;animation-delay:5s}
+.snow span:nth-child(7){left:64%;font-size:15px;animation-duration:12s;animation-delay:0s}
+.snow span:nth-child(8){left:74%;font-size:10px;animation-duration:20s;animation-delay:2.5s}
+.snow span:nth-child(9){left:84%;font-size:14px;animation-duration:14s;animation-delay:4.5s}
+.snow span:nth-child(10){left:93%;font-size:12px;animation-duration:16s;animation-delay:1.5s}
+
+/* --- шапка с фото --- */
+.hero{position:relative;overflow:hidden;border-radius:0 0 26px 26px}
+.hero .bg{position:absolute;inset:0;background-size:cover;background-position:center 30%;filter:blur(7px) brightness(1.12) saturate(.95);transform:scale(1.08)}
+.hero .bg2{position:absolute;inset:0;background:linear-gradient(180deg,rgba(247,250,254,.55) 0%,rgba(240,246,253,.72) 60%,rgba(246,250,255,.95) 100%)}
+.hero .inner{position:relative;padding:40px 18px 22px;text-align:center}
+.hero .winterline{display:flex;gap:18px;justify-content:center;align-items:center;margin-bottom:6px;font-size:20px;opacity:.9}
+
+/* --- шапка с белыми иллюстрациями --- */
+.hero{position:relative;overflow:hidden;border-radius:0 0 26px 26px}
+.hero .inner{position:relative;padding:38px 18px 24px;text-align:center}
+.hero .winterline{display:flex;gap:14px;justify-content:center;align-items:center;margin-bottom:4px}
+.hero .winterline .ico{width:34px;height:34px}
+.hero h1{position:relative}
+.hero .pwrap{position:relative;display:inline-block}
+/* декоративная лента иконок под шапкой */
+.icon-strip{display:flex;justify-content:center;align-items:center;gap:26px;padding:2px 0 18px;flex-wrap:wrap}
+.icon-strip .ico{width:40px;height:40px;opacity:.85;transition:.25s}
+.icon-strip .ico:hover{transform:translateY(-4px) scale(1.1);opacity:1}
+/* крупные полупрозрачные иконки по углам шапки */
+.hero .corner{position:absolute;width:110px;height:110px;opacity:.5;pointer-events:none}
+.hero .c1{left:-18px;top:-14px;transform:rotate(-8deg)}
+.hero .c2{right:-14px;top:-10px;transform:rotate(10deg)}
+.hero .c3{left:8%;bottom:-26px;transform:rotate(6deg);width:80px;height:80px}
+.hero .c4{right:9%;bottom:-22px;transform:rotate(-6deg);width:84px;height:84px}
+.ico{display:inline-block;vertical-align:middle}
+
+/* --- зимний белый паттерн по всей странице --- */
+body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MjAiIGhlaWdodD0iNDIwIiB2aWV3Qm94PSIwIDAgNDIwIDQyMCI+CjxnIGZpbGw9IiNmZmZmZmYiIHN0cm9rZT0iI2ZmZmZmZiIgc3Ryb2tlLXdpZHRoPSIxLjUiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCI+CjwhLS0g0ZHQu9C60LAgMSAtLT4KPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNDAsNDApIHJvdGF0ZSgtOCkgc2NhbGUoMi4yKSI+CjxwYXRoIGQ9Ik0xMiAyIDE3IDloLTNsNCA2aC00bDQuNSA2aC0xM0wxMCAxNUg2bDQtNkg3eiIvPjxyZWN0IHg9IjEwLjYiIHk9IjIwLjQiIHdpZHRoPSIyLjgiIGhlaWdodD0iMi42IiByeD0iMSIvPgo8L2c+CjwhLS0g0YHQvdC10LbQuNC90LrQsCAtLT4KPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMjAwLDMwKSByb3RhdGUoMTIpIHNjYWxlKDEuNykiPgo8ZyBmaWxsPSJub25lIiBzdHJva2Utd2lkdGg9IjEuNiI+PHBhdGggZD0iTTEyIDJ2MjBNNCA2LjVsMTYgMTFNMjAgNi41bC0xNiAxMSIvPjxwYXRoIGQ9Ik05LjUgMy41IDEyIDZsMi41LTIuNU05LjUgMjAuNSAxMiAxOGwyLjUgMi41TTMuNSAxMCA2IDEybC0yLjUgMk0yMC41IDEwIDE4IDEybDIuNSAyIi8+PC9nPgo8L2c+CjwhLS0g0L/QvtC00LDRgNC+0LogLS0+CjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDMzMCw2MCkgcm90YXRlKC02KSBzY2FsZSgxLjkpIj4KPHJlY3QgeD0iNCIgeT0iOSIgd2lkdGg9IjE2IiBoZWlnaHQ9IjEyIiByeD0iMS41Ii8+PHJlY3QgeD0iMyIgeT0iNi41IiB3aWR0aD0iMTgiIGhlaWdodD0iMy41IiByeD0iMSIvPjxwYXRoIGQ9Ik0xMiA2LjVWMjEiIGZpbGw9Im5vbmUiIHN0cm9rZS13aWR0aD0iMS40Ii8+PHBhdGggZD0iTTEyIDYuNUMxMCA2LjUgNy41IDUuNSA3LjUgMy44IDcuNSAyLjUgOSAyIDEwIDIuOGMxLjIuOSAyIDMuNyAyIDMuN3MuOC0yLjggMi0zLjdjMS0uOCAyLjUtLjMgMi41IDEgMCAxLjctMi41IDIuNy00LjUgMi43eiIvPgo8L2c+CjwhLS0g0L/RgNGP0L3QuNGH0L3Ri9C5INGH0LXQu9C+0LLQtdGH0LXQuiAtLT4KPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoOTAsMTkwKSByb3RhdGUoMTApIHNjYWxlKDIpIj4KPGNpcmNsZSBjeD0iMTIiIGN5PSI1LjUiIHI9IjMuMiIvPjxwYXRoIGQ9Ik0xMiA4LjdjLTMgMC01LjUgMS42LTUuNSA0IDAgMS42IDEgMi43IDIuNCAzLjJMOCAyMS41Yy0uMiAxIDEuNCAxLjQgMS45LjVMMTIgMThsMi4xIDRjLjUuOSAyLjEuNSAxLjktLjVsLS45LTUuNmMxLjQtLjUgMi40LTEuNiAyLjQtMy4yIDAtMi40LTIuNS00LTUuNS00eiIvPgo8L2c+CjwhLS0g0L7Qu9C10L3RjCAtLT4KPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMjYwLDE3MCkgcm90YXRlKC0xMCkgc2NhbGUoMS45KSI+CjxwYXRoIGQ9Ik03IDNsMiAzTTkgMyA4IDZNMTcgM2wtMiAzTTE1IDNsMSAzIiBmaWxsPSJub25lIiBzdHJva2Utd2lkdGg9IjEuNiIvPjxlbGxpcHNlIGN4PSIxMiIgY3k9IjguNSIgcng9IjUiIHJ5PSI0Ii8+PGVsbGlwc2UgY3g9IjEyIiBjeT0iMTAuNCIgcng9IjEuNiIgcnk9IjEuMSIgZmlsbD0iI2ZmZmZmZiIgc3Ryb2tlPSJub25lIiBvcGFjaXR5PSIuMzUiLz48cGF0aCBkPSJNOCAxMmMtMS41IDMtMS41IDYgMCA5TTE2IDEyYzEuNSAzIDEuNSA2IDAgOU0xMiAxMi41VjIxIiBmaWxsPSJub25lIiBzdHJva2Utd2lkdGg9IjEuNSIvPgo8L2c+CjwhLS0g0YjQsNGA0LjQuiAtLT4KPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMzcwLDIyMCkgcm90YXRlKDgpIHNjYWxlKDEuOCkiPgo8Y2lyY2xlIGN4PSIxMiIgY3k9IjEzLjUiIHI9IjciLz48cmVjdCB4PSIxMC42IiB5PSIzLjYiIHdpZHRoPSIyLjgiIGhlaWdodD0iMi42IiByeD0iLjgiLz48cGF0aCBkPSJNOC41IDExLjVjMS0xLjUgMy0yLjUgNS0yLjMiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZmZmZiIgc3Ryb2tlLXdpZHRoPSIxLjYiLz4KPC9nPgo8IS0tINC60L7Qu9C+0LrQvtC70YzRh9C40LogLS0+CjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDUwLDMzMCkgcm90YXRlKC0xMikgc2NhbGUoMS44KSI+CjxwYXRoIGQ9Ik0xMiAzYy00IDAtNi41IDMtNi41IDd2NGwtMS44IDMuMmMtLjQuNy4xIDEuNi45IDEuNmgxNC44Yy44IDAgMS4zLS45LjktMS42TDE4LjUgMTR2LTRjMC00LTIuNS03LTYuNS03eiIvPjxjaXJjbGUgY3g9IjEyIiBjeT0iMjAuNSIgcj0iMS40IiBzdHJva2U9Im5vbmUiLz4KPC9nPgo8IS0tINC60L7QvdGE0LXRgtCwIC0tPgo8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxODAsMzMwKSByb3RhdGUoMTQpIHNjYWxlKDEuOCkiPgo8ZWxsaXBzZSBjeD0iMTIiIGN5PSIxMiIgcng9IjUiIHJ5PSI0Ii8+PHBhdGggZD0iTTcgMTAuNUM1IDkgMyA5IDIgMTAuNWMxIDEuNSAzIDEuNSA1IDFNNyAxMy41Yy0yIDEuNS00IDEuNS01IDAgMS0xLjUgMy0xLjUgNS0xTTE3IDEwLjVjMi0xLjUgNC0xLjUgNSAwLTEgMS41LTMgMS41LTUgMU0xNyAxMy41YzIgMS41IDQgMS41IDUgMC0xLTEuNS0zLTEuNS01LTEiLz4KPC9nPgo8IS0tINCy0LDRgNC10LbQutCwIC0tPgo8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgzMDAsMzUwKSByb3RhdGUoLTkpIHNjYWxlKDEuOSkiPgo8cGF0aCBkPSJNOCAxM1Y3LjVDOCA0LjUgMTAgMyAxMiAzczQgMS41IDQgNC41VjEzYzEuNSAwIDIuNSAxIDIuNSAyLjVTMTcuNSAxOCAxNiAxOGwtNC0uMWMtMi4zIDAtNC0yLjItNC00Ljl6Ii8+PHJlY3QgeD0iOCIgeT0iMTcuNSIgd2lkdGg9IjgiIGhlaWdodD0iMyIgcng9IjEuNCIvPgo8L2c+CjwhLS0g0ZHQu9C60LAgMiAtLT4KPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTUwLDExMCkgcm90YXRlKDUpIHNjYWxlKDEuNSkiPgo8cGF0aCBkPSJNMTIgMiAxNyA5aC0zbDQgNmgtNGw0LjUgNmgtMTNMMTAgMTVINmw0LTZIN3oiLz48cmVjdCB4PSIxMC42IiB5PSIyMC40IiB3aWR0aD0iMi44IiBoZWlnaHQ9IjIuNiIgcng9IjEiLz4KPC9nPgo8L2c+Cjwvc3ZnPg==");
+  background-size:420px 420px;opacity:.75}
+header.hero{background:transparent}
+.icon-strip{display:none}
+
+.countdown{display:flex;flex-direction:column;align-items:center;gap:3px;margin:0 auto 16px;max-width:560px;background:rgba(255,255,255,.75);border:1px solid #d7e5f7;border-radius:18px;padding:14px 22px;box-shadow:0 4px 14px rgba(74,127,212,.10);backdrop-filter:blur(4px)}
+.countdown .cd-label{font-size:13px;font-weight:600;color:#4a6b96;letter-spacing:.4px}
+.countdown .cd-time{font-family:'Nunito',sans-serif;font-size:27px;font-weight:800;color:#2c4a77;letter-spacing:.5px;font-variant-numeric:tabular-nums}
+.countdown .cd-sub{font-size:12px;color:#7d90b5}
+
+/* --- мобильная адаптация --- */
+@media(max-width:640px){
+  nav button{padding:8px 12px;font-size:12.5px}
+  main{padding:14px 8px 50px}
+  .card{padding:14px 12px;overflow-x:hidden}
+  table{
+    display:block;
+    width:100%;
+    max-width:100%;
+    overflow-x:auto;
+    -webkit-overflow-scrolling:touch;
+    font-size:13px;
+  }
+  th,td{padding:6px 7px;white-space:normal;word-break:break-word}
+  td.num,th.num{white-space:nowrap;font-size:13px;min-width:0}
+  tr.total td{font-size:13.5px}
+  tr.total td.num{white-space:normal;word-break:break-word}
+  #budgetTable{table-layout:fixed}
+  #budgetTable th:nth-child(1),
+  #budgetTable td:nth-child(1){width:32%}
+  #budgetTable th:nth-child(2),
+  #budgetTable td:nth-child(2){width:40%}
+  #budgetTable th:nth-child(3),
+  #budgetTable td:nth-child(3){width:28%}
+  .countdown{padding:11px 12px;margin:0 10px 14px;width:auto}
+  .countdown .cd-time{font-size:20px}
+  .countdown .cd-label{font-size:12px;text-align:center}
+  .countdown .cd-sub{font-size:11px}
+  .hero .inner{padding:30px 12px 18px}
+  .meals{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="snow" aria-hidden="true"><span>❄</span><span>❄</span><span>❄</span><span>❄</span><span>❄</span><span>❄</span><span>❄</span><span>❄</span><span>❄</span><span>❄</span></div>
+<header class="hero">
+  <div class="inner">
+    <h1>Новогоднее приключение в Москву</h1>
+    <p>1–6 января · планировщик поездки для двоих · Краснодар → Москва → Краснодар</p>
+  </div>
+</header>
+<nav>
+  <button data-tab="budget" class="active">💰 Бюджет</button>
+  <button data-tab="food">🍽 Еда</button>
+  <button data-tab="weather">🌤 Погода</button>
+  <button data-tab="packing">🎒 Сборы</button>
+  <button data-tab="routes">🗺 Маршруты</button>
+  </nav>
+
+
+
+
+<div class="countdown" id="countdown">
+  <span class="cd-label">🚂 До отправления поезда Краснодар → Москва</span>
+  <span class="cd-time" id="cdTime">—</span>
+  <span class="cd-sub">1 января · 12:52 · поезд 114Э</span>
+</div>
+
+<main>
+
+<!-- БЮДЖЕТ -->
+<section class="tab active" id="budget">
+<div class="card"><h2>💰 Основные расходы</h2>
+<table id="budgetTable">
+<tr><th>Статья</th><th>Детали</th><th class="num">Сумма</th></tr>
+<tr><td>🚂 Поезд туда</td><td>114Э, Краснодар→Павелецкая, 1.01 12:52→2.01 19:43 · 2 × 5 502,80</td><td class="num">11 005,60</td></tr>
+<tr><td>🚂 Поезд обратно</td><td>Казанский вокзал, 5.01 23:55 → Краснодар ~22:32 · 2 × 6 233,10</td><td class="num">12 466,20</td></tr>
+<tr><td>🏠 Квартира</td><td>ул. Автомобильный проезд, 4к7 · 2.01 с 14:00 → 5.01 до 12:00</td><td class="num">13 157,00</td></tr>
+<tr><td>🧳 Камера хранения</td><td><a href="https://qeepl.com/ru" target="_blank">Qeepl</a> — выбираем точку на сайте, ~600 ₽</td><td class="num">600</td></tr>
+<tr><td>🛒 Продукты (с запасом)</td><td>3 корзины: Краснодар + 2 в Москве (заказ Магнит вечером 2.01)</td><td class="num">2 500</td></tr>
+<tr><td>🍽 Рестораны и еда в городе</td><td>6 приёмов × 2 чел, чек 1–1,5 тыс./приём (таблица ниже)</td><td class="num">7 000</td></tr>
+<tr><td>⛸ Каток ВДНХ</td><td><a href="https://vdnh.ru/katok/" target="_blank">vdnh.ru/katok</a> — вход + прокат ~1600 ₽/чел</td><td class="num">3 200</td></tr>
+<tr><td>🎭 Большой театр</td><td><a href="https://bolshoi.ru" target="_blank">bolshoi.ru</a> — по Пушкинской карте (именные билеты)</td><td class="num">0</td></tr>
+<tr><td>🚇 Транспорт</td><td>«Единый» 3 суток 895 ₽ × 2 чел (расчёт ниже)</td><td class="num">1 790</td></tr>
+<tr><td>⚠️ Резерв</td><td>непредвиденное</td><td class="num">3 000</td></tr>
+<tr class="total"><td>ИТОГО</td><td>залог 3 000 ₽ вернут</td><td class="num">54 718,80 ₽</td></tr>
+</table>
+<div class="tip">💡 Фактически после возврата залога: <b>~51 719 ₽</b>. Все 6 приёмов в городе по вашим ценам = ~6 600 ₽ (закладываем 7 000 ₽).</div>
+</div>
+<div class="card"><h2>🍽 Рестораны — план чеков (на двоих)</h2>
+<table>
+<tr><th>Место</th><th>Приём</th><th class="num">Чек</th></tr>
+<tr><td>Столовая №57 (ГУМ)</td><td>обед 3.01</td><td class="num">~1 000 ₽</td></tr>
+<tr><td>Лапша, просп. Мира 182</td><td>ужин 3.01</td><td class="num">~1 200 ₽</td></tr>
+<tr><td>Nicepricecafe, Страстной 8а</td><td>обед 4.01</td><td class="num">~1 100 ₽</td></tr>
+<tr><td>The Бык, Арбат 44</td><td>ужин 4.01</td><td class="num">~1 500 ₽</td></tr>
+<tr><td>Старик Хинкалыч, Афимолл</td><td>обед 5.01</td><td class="num">до 1 000 ₽</td></tr>
+<tr><td>Вкусно и точка</td><td>ужин 5.01 (перед поездом)</td><td class="num">~800 ₽</td></tr>
+<tr class="total"><td>Итого</td><td></td><td class="num">~6 600 ₽</td></tr>
+</table>
+</div>
+<div class="card"><h2>🚇 Транспорт: разовая оплата vs «Единый» на 3 суток</h2>
+<table>
+<tr><th>Вариант</th><th>Расчёт</th><th class="num">Итого</th></tr>
+<tr><td>Банковская карта</td><td>93 ₽ × ~10 поездок/чел (3 активных дня) × 2 чел</td><td class="num">~1 860 ₽</td></tr>
+<tr><td>«Тройка» (Кошелёк)</td><td>84 ₽ × 10 × 2 + 2 × ~200 ₽ залог карты</td><td class="num">~2 080 ₽</td></tr>
+<tr><td><b>«Единый» на 3 суток</b> ✅</td><td>895 ₽ × 2 чел — безлимит на всё (метро, МЦК, МЦД, автобус)</td><td class="num"><b>1 790 ₽</b></td></tr>
+</table>
+<div class="tip">✅ <b>«Единый» на 3 суток — ваш вариант</b>: дешевле банковской карты на ~70 ₽ и «Тройки» на ~290 ₽, без залога за карту, без забот о пополнении, и вы не считаете поездки (пересадки, съездить в магазин — всё включено). Бонус: активируется в любой день — можно купить заранее и «открыть» утром 3 января.</div>
+<div class="warn">⚠️ Честная оговорка: расчёт по ~10 поездкам/чел. Если выходите из дома только 2 раза в день и без пересадок (≈8 поездок), банковская карта почти сравняется — разница ~50–100 ₽ на двоих. Но при дополнительном транспорте (магазин, возвращение домой днём) безлимит окупается с запасом.</div>
+</div>
+</section>
+
+<!-- ЕДА -->
+<section class="tab" id="food">
+<div class="card dayblock"><h2>📅 1 января <span class="tag">поезд туда, 12:52</span></h2>
+<div class="meals">
+<div class="meal lunch"><div class="mlabel">Обед</div><span class="where m-home">дома</span><div class="dish">Дома (не считаем в дорожных расходах)</div></div>
+<div class="meal dinner"><div class="mlabel">Ужин</div><span class="where m-train">в поезде</span><div class="dish">Картошка в мундире / после новогоднего стола</div><div class="cost">из домашних запасов</div></div>
+</div></div>
+<div class="card dayblock"><h2>📅 2 января <span class="tag">прибытие 19:43 → квартира с 14:00 занята, заселение вечером</span></h2>
+<div class="meals">
+<div class="meal breakfast"><div class="mlabel">Завтрак</div><span class="where m-train">в поезде</span><div class="dish">Чай + булочка + пудинг Ehrmann</div></div>
+<div class="meal lunch"><div class="mlabel">Обед</div><span class="where m-train">в поезде</span><div class="dish">Фунчоза SenSoy (залить кипятком из титана)</div></div>
+<div class="meal dinner"><div class="mlabel">Ужин</div><span class="where m-home">квартира</span><div class="dish">Вареники со сметаной 🏠</div><div class="cost">покупка 2 (Магнит, ~200 ₽)</div></div>
+</div>
+<div class="tip">🛒 Вечером 2.01 — сделать заказ продуктов из Магнита (корзина 2) на завтраки 3–5.01.</div></div>
+<div class="card dayblock"><h2>📅 3 января <span class="tag">центр + ВДНХ</span></h2>
+<div class="meals">
+<div class="meal breakfast"><div class="mlabel">Завтрак</div><span class="where m-home">квартира</span><div class="dish">Панкейки (смесь С.Пудовъ), банан, чай, яичница (2 яйца)</div></div>
+<div class="meal lunch"><div class="mlabel">Обед</div><span class="where m-city">центр</span><div class="dish">Столовая №57 в ГУМе — советская классика</div><div class="cost">~1 000 ₽ / двое</div></div>
+<div class="meal dinner"><div class="mlabel">Ужин</div><span class="where m-city">у ВДНХ</span><div class="dish">Лапша (китайское кафе), просп. Мира 182</div><div class="cost">~1 200 ₽ / двое</div></div>
+</div></div>
+<div class="card dayblock"><h2>📅 4 января <span class="tag">Воробьёвы + Арбат + ночной центр</span></h2>
+<div class="meals">
+<div class="meal breakfast"><div class="mlabel">Завтрак</div><span class="where m-home">квартира</span><div class="dish">Панкейки (готовы), сметана, омлет (5 яиц), чай</div></div>
+<div class="meal lunch"><div class="mlabel">Обед</div><span class="where m-city">центр</span><div class="dish">Nicepricecafe, Страстной бул. 8а (бронь!)</div><div class="cost">~1 100 ₽ / двое</div></div>
+<div class="meal dinner"><div class="mlabel">Ужин</div><span class="where m-city">Арбат</span><div class="dish">The Бык, Арбат 44 — стейки (бронь!)</div><div class="cost">~1 500 ₽ / двое</div></div>
+</div></div>
+<div class="card dayblock"><h2>📅 5 января <span class="tag">Сити + Большой театр · отъезд 23:55</span></h2>
+<div class="meals">
+<div class="meal breakfast"><div class="mlabel">Завтрак</div><span class="where m-home">квартира</span><div class="dish">Тост, яичница (2 яйца), сосиски</div></div>
+<div class="meal lunch"><div class="mlabel">Обед</div><span class="where m-city">Сити</span><div class="dish">Старик Хинкалыч в Афимолле (вид на Сити)</div><div class="cost">до 1 000 ₽ / двое</div></div>
+<div class="meal dinner"><div class="mlabel">Ужин</div><span class="where m-city">перед поездом</span><div class="dish">Вкусно и точка — по пути к Казанскому вокзалу</div><div class="cost">~800 ₽ / двое</div></div>
+</div>
+<div class="warn">⚠️ Выезд из квартиры до 12:00. Камера хранения — выбрать точку на <a href="https://qeepl.com/ru" target="_blank">qeepl.com</a> (~600 ₽). Ужин — до посадки в 23:55.</div></div>
+<div class="card dayblock"><h2>📅 6 января <span class="tag">поезд обратно, ~22:32 дома</span></h2>
+<div class="meals">
+<div class="meal breakfast"><div class="mlabel">Завтрак</div><span class="where m-train">в поезде</span><div class="dish">Йогурт питьевой + чай</div></div>
+<div class="meal lunch"><div class="mlabel">Обед</div><span class="where m-train">в поезде</span><div class="dish">Бутерброд (салями+сыр+тостовый хлеб) + пюре б/п + чай</div></div>
+<div class="meal dinner"><div class="mlabel">Ужин</div><span class="where m-train">в поезде</span><div class="dish">Лапша б/п</div></div>
+</div></div>
+<div class="grid2">
+<div class="card"><h2>🛒 Корзина 1 — Краснодар, до отъезда <span class="badge b-blue">~745 ₽</span></h2>
+<ul class="check">
+<li><input type="checkbox"><span>Чай Greenfield 25 пак — <a href="https://magnit.ru/product/1524200013-greenfield_chay_klassik_brekf_25pak_50g_orimi_treyd_10">Магнит</a>, 90 ₽</span></li>
+<li><input type="checkbox"><span>Пудинг Ehrmann Grand Dessert шоколад ×2 — <a href="https://magnit.ru/product/1000168535-puding_molochnyy_grand_dessert_shokolad_5_2_200g">Магнит</a>, ~240 ₽</span></li>
+<li><input type="checkbox"><span>Булочки к чаю ×2 — 100 ₽</span></li>
+<li><input type="checkbox"><span>Фунчоза SenSoy ×2 — <b>Fix Price</b>, 215 ₽</span></li>
+<li><input type="checkbox"><span>Печенье (запас в поезд) — 100 ₽</span></li>
+</ul></div>
+<div class="card"><h2>🛒 Корзина 2 — Москва, заказ Магнит вечером 2.01 <span class="badge b-blue">~890 ₽</span></h2>
+<ul class="check">
+<li><input type="checkbox"><span>Мучная смесь панкейки (С.Пудовъ) — 70 ₽</span></li>
+<li><input type="checkbox"><span>Молоко 1 л — 80 ₽</span></li>
+<li><input type="checkbox"><span>Масло сливочное — <b>Чижик</b>, 80 ₽</span></li>
+<li><input type="checkbox"><span>Бананы — 80 ₽</span></li>
+<li><input type="checkbox"><span>Сметана — 80 ₽</span></li>
+<li><input type="checkbox"><span>Яйца 10 шт — 100 ₽</span></li>
+<li><input type="checkbox"><span>Тостовый хлеб — 60 ₽</span></li>
+<li><input type="checkbox"><span>Сосиски — 120 ₽</span></li>
+<li><input type="checkbox"><span>Вареники — 200 ₽</span></li>
+</ul></div>
+<div class="card"><h2>🛒 Корзина 3 — Москва, 4–5.01 <span class="badge b-blue">~530 ₽</span></h2>
+<ul class="check">
+<li><input type="checkbox"><span>Йогурты питьевые ×2 — 100 ₽</span></li>
+<li><input type="checkbox"><span>Салями — 100 ₽</span></li>
+<li><input type="checkbox"><span>Сыр ломтиками — 100 ₽</span></li>
+<li><input type="checkbox"><span>Пюре б/п ×2 — 80 ₽ — <a href="https://magnit.ru/product/2199910299-pyure_kartofelnoe_rollton_kuritsa_40g">Магнит</a></span></li>
+<li><input type="checkbox"><span>Лапша б/п ×2 — 150 ₽ — <a href="https://magnit.ru/product/1000556928-lapsha_bystrogo_prigotovleniya_so_vkusom_kuritsy_90g">Магнит</a></span></li>
+</ul></div>
+</div>
+</section>
+
+<!-- ПОГОДА -->
+<section class="tab" id="weather">
+<div class="card"><h2>🌤 Погода в Москве (обновляется при каждом открытии)</h2>
+<p style="color:var(--muted);font-size:14px">Источник: Open-Meteo — единственный бесплатный прогноз без API-ключа, который работает прямо на странице. Яндекс не отдаёт погоду сторонним сайтам без платного ключа, поэтому «живой» виджет Яндекса встроить нельзя (я не могу это обойти). Показания Open-Meteo по Москве совпадают с Яндексом в пределах 1–2°.</p>
+<div id="weatherBox" class="weather-grid"><div class="wday">Загрузка…</div></div>
+<div class="tip" id="wearHint">⏳ Смотрим прогноз и подскажем, что надеть…</div>
+<div class="warn">❄️ Норма января в Москве: −6…−10 °C. Даже при «плюсе» вечером у ВДНХ и на катке холодно — термобельё и перчатки обязательны. Актуальный прогноз Яндекса вручную: <a href="https://yandex.ru/pogoda/moscow" target="_blank">yandex.ru/pogoda/moscow</a></div>
+</div>
+</section>
+
+
+<section class="tab" id="packing">
+<!-- СБОРЫ -->
+<div class="grid2">
+<div class="card"><h2>📄 Документы, деньги и техника</h2><ul class="check">
+<li><input type="checkbox"><span>Паспорт</span></li>
+<li><input type="checkbox"><span>Наличка</span></li>
+<li><input type="checkbox"><span>Зарядка на айфон</span></li>
+<li><input type="checkbox"><span>Зарядка для повербанка</span></li>
+<li><input type="checkbox"><span>Повербанк</span></li>
+<li><input type="checkbox"><span>Наушники</span></li>
+</ul></div>
+
+<div class="card"><h2>🧴 Гигиена</h2><ul class="check">
+<li><input type="checkbox"><span>Гель для душа</span></li>
+<li><input type="checkbox"><span>Шампунь</span></li>
+<li><input type="checkbox"><span>Зубная паста</span></li>
+<li><input type="checkbox"><span>Зубная щётка</span></li>
+<li><input type="checkbox"><span>Мицеллярная вода</span></li>
+<li><input type="checkbox"><span>Гель для умывания</span></li>
+<li><input type="checkbox"><span>Повязка для умывания</span></li>
+<li><input type="checkbox"><span>Ватные диски</span></li>
+<li><input type="checkbox"><span>Полотенце</span></li>
+<li><input type="checkbox"><span>Мочалка</span></li>
+<li><input type="checkbox"><span>Расчёска</span></li>
+<li><input type="checkbox"><span>Дезик</span></li>
+<li><input type="checkbox"><span>Средства для личной гигиены (бритва и др.)</span></li>
+<li><input type="checkbox"><span>Влажные и сухие салфетки</span></li>
+</ul></div>
+
+<div class="card"><h2>💄 Косметика и уход</h2><ul class="check">
+<li><input type="checkbox"><span>Маска для губ</span></li>
+<li><input type="checkbox"><span>Блеск для губ</span></li>
+<li><input type="checkbox"><span>Тушь</span></li>
+<li><input type="checkbox"><span>Крем увлажняющий</span></li>
+<li><input type="checkbox"><span>Крем для тела</span></li>
+<li><input type="checkbox"><span>Синтомициловая мазь</span></li>
+</ul></div>
+
+<div class="card"><h2>💊 Аптечка</h2><ul class="check">
+<li><input type="checkbox"><span>Обезболивающее (таблетки)</span></li>
+<li><input type="checkbox"><span>От изжоги (Ренни/Гевискон) — после ресторанных обедов</span></li>
+<li><input type="checkbox"><span>Сорбент (смекта/полисорб) — на случай «что-то не то съели»</span></li>
+<li><input type="checkbox"><span>Простуда: сосудосуживающий спрей для носа + пастилки для горла</span></li>
+<li><input type="checkbox"><span>Жаропонижающее (парацетамол)</span></li>
+<li><input type="checkbox"><span>Пластыри от мозолей — по плану ходьбы это must-have 😄</span></li>
+<li><input type="checkbox"><span>Бинт + антисептик (хлоргексидин)</span></li>
+</ul></div>
+
+<div class="card"><h2>🧥 Одежда и дождевики</h2><ul class="check">
+<li><input type="checkbox"><span>Нижнее бельё на 3 суток</span></li>
+<li><input type="checkbox"><span>Пижама (в чём спать)</span></li>
+<li><input type="checkbox"><span>Домашняя одежда (ходить по квартире)</span></li>
+<li><input type="checkbox"><span>Джинсы</span></li>
+<li><input type="checkbox"><span>Брюки</span></li>
+<li><input type="checkbox"><span>Свитер</span></li>
+<li><input type="checkbox"><span>Рубашка</span></li>
+<li><input type="checkbox"><span>Свитшот</span></li>
+<li><input type="checkbox"><span>Носки</span></li>
+<li><input type="checkbox"><span>Колготки</span></li>
+<li><input type="checkbox"><span>Шарф</span></li>
+<li><input type="checkbox"><span>Шапка</span></li>
+<li><input type="checkbox"><span>Варежки/перчатки</span></li>
+<li><input type="checkbox"><span>Футболки (можно под низ одевать)</span></li>
+<li><input type="checkbox"><span>Крабик для волос</span></li>
+<li><input type="checkbox"><span>Дождевик</span></li>
+<li><input type="checkbox"><span>Дождевик на ноги</span></li>
+</ul></div>
+
+</div>
+</section>
+
+<section class="tab" id="routes">
+<div class="card"><h2>📅 3 января (вс) — Центр + ВДНХ <span class="badge b-blue">день 1</span></h2>
+<div class="timeline">
+<div class="tl-item"><div class="tl-time">10:00</div>Выход из дома → м. Тульская (15 мин пешком)</div>
+<div class="tl-item"><div class="tl-time">10:20–10:50</div>Тульская → Охотный Ряд (метро, ~70 ₽)</div>
+<div class="tl-item"><div class="tl-time">10:50–12:30</div>Красная площадь, ёлка, фото → ГУМ</div>
+<div class="tl-item"><div class="tl-time">12:30–13:30</div>🍽 <b>Обед: Столовая №57</b> (3-я линия ГУМа, прийти к открытию — меньше очередь)</div>
+<div class="tl-item"><div class="tl-time">13:30–15:00</div>Пешая петля: Никольская → пл. Революции (Рождественский вокзал) → Камергерский → Большой театр → Столешников → Тверская</div>
+<div class="tl-item"><div class="tl-time">15:00–15:45</div>Тверская → Китай-город → метро до ВДНХ (~25 мин)</div>
+<div class="tl-item"><div class="tl-time">15:45–17:30</div>ВДНХ: прогулка + Останкинская башня (снаружи)</div>
+<div class="tl-item"><div class="tl-time">17:30–18:30</div>🍽 <b>Ужин: Лапша</b> (просп. Мира, 182)</div>
+<div class="tl-item"><div class="tl-time">18:30–20:30</div>⛸ <b>Каток ВДНХ</b></div>
+<div class="tl-item"><div class="tl-time">20:30–21:30</div>ВДНХ → Китай-город → серая ветка → Тульская → домой</div>
+</div>
+<div class="tip">🧭 <a href="https://yandex.ru/maps/?rtext=55.7539,37.6208~55.7546,37.6215~55.7562,37.6234~55.7573,37.6230~55.7602,37.6145~55.7601,37.6186~55.7578,37.6123~55.7616,37.6093&rtt=ped" target="_blank">Открыть пешеходный маршрут дня в Яндекс.Картах</a> — точки по порядку прогулки по центру</div>
+</div>
+<div class="card"><h2>📅 4 января (пн) — Воробьёвы + Арбат + ночной центр <span class="badge b-orange">день 2</span></h2>
+<div class="timeline">
+<div class="tl-item"><div class="tl-time">10:30</div>Тульская → Боровицкая → красная ветка → Воробьёвы горы (~35 мин)</div>
+<div class="tl-item"><div class="tl-time">11:00–12:30</div>Смотровая, панорама, набережная</div>
+<div class="tl-item"><div class="tl-time">12:45–13:45</div>🍽 <b>Обед: Nicepricecafe</b>, Страстной бул. 8а (бронь!)</div>
+<div class="tl-item"><div class="tl-time">14:00–15:00</div>Тверской бульвар (Loona) → Столешников</div>
+<div class="tl-item"><div class="tl-time">15:00–16:00</div>Б. Никитская: Brera → Юг 22 → Loro → Edomo → El Pimpi (одна цепочка ~800 м)</div>
+<div class="tl-item"><div class="tl-time">16:00–17:30</div>Новый Арбат (тоннель) → Старый Арбат (весы с мандаринами)</div>
+<div class="tl-item"><div class="tl-time">17:30–19:00</div>🍽 <b>Ужин: The Бык</b>, Арбат 44 (бронь: +7 495 988-17-17)</div>
+<div class="tl-item"><div class="tl-time">19:00–22:00</div>🌙 Ночной центр: Арбатская → Библиотека → Тверская (огни) → Пушкинская → Охотный Ряд</div>
+<div class="tl-item"><div class="tl-time">22:00–22:40</div>Охотный Ряд → серая ветка (без пересадок) → Тульская</div>
+</div>
+<div class="tip">🧭 <a href="https://yandex.ru/maps/?rtext=55.7103,37.5425~55.7652,37.6092~55.7647,37.6047~55.7576,37.6033~55.7566,37.6040~55.7561,37.6048~55.7520,37.5940~55.7494,37.5929~55.7457,37.5853~55.7635,37.6070&rtt=ped" target="_blank">Открыть пешеходный маршрут дня в Яндекс.Картах</a> — Воробьёвы → центр → Арбат → ночной центр</div>
+</div>
+<div class="card"><h2>📅 5 января (вт) — Сити + Большой театр <span class="badge b-green">день 3 · отъезд</span></h2>
+<div class="timeline">
+<div class="tl-item"><div class="tl-time">09:30</div>Выезд из квартиры (выезд до 12:00 — с запасом)</div>
+<div class="tl-item"><div class="tl-time">10:00–10:30</div>🧳 <b>Камера хранения</b> — точку выбрать на <a href="https://qeepl.com/ru" target="_blank">Qeepl</a> (~600 ₽)</div>
+<div class="tl-item"><div class="tl-time">10:30–11:15</div>→ Сити: Комсомольская → кольцо → Киевская → Выставочная</div>
+<div class="tl-item"><div class="tl-time">11:15–12:30</div>Москва-Сити + сквер Багратиона (качели)</div>
+<div class="tl-item"><div class="tl-time">12:30–14:00</div>🍽 <b>Обед: Старик Хинкалыч</b>, Афимолл (вид на Сити)</div>
+<div class="tl-item"><div class="tl-time">14:00–16:00</div>Набережная, свободное время → Театральная</div>
+<div class="tl-item"><div class="tl-time">16:00–17:00</div>Фото у Большого театра (дневная сцена «Щелкунчика»)</div>
+<div class="tl-item"><div class="tl-time">17:00–21:00</div>🎭 <b>Спектакль в Большом</b> (Пушкинская карта, начало ~18–19:00)</div>
+<div class="tl-item"><div class="tl-time">21:00–21:45</div>🍽 Ужин: <b>Вкусно и точка</b> (~800 ₽) по пути к вокзалу</div>
+<div class="tl-item"><div class="tl-time">22:00–23:30</div>Забрать чемодан → Казанский вокзал</div>
+<div class="tl-item"><div class="tl-time">23:55</div>🚂 <b>Посадка на поезд</b> — Казанский вокзал</div>
+</div>
+<div class="tip">🧭 <a href="https://yandex.ru/maps/?rtext=55.7778,37.6584~55.7495,37.5372~55.7478,37.5352~55.7496,37.5395~55.7601,37.6186&rtt=ped" target="_blank">Открыть пешеходный маршрут дня в Яндекс.Картах</a> — Сити → качели → обед → Большой театр</div>
+</div>
+<div class="card"><h2>⚠️ Сделать заранее</h2>
+<span class="tag"><a href="https://bolshoi.ru" target="_blank">Билеты в БТ — сейчас</a></span><span class="tag"><a href="https://vdnh.ru/katok/" target="_blank">Билеты на каток — сейчас</a></span><span class="tag">За 2–3 дня: бронь The Бык</span><span class="tag">За 2–3 дня: бронь Nicepricecafe</span><span class="tag"><a href="https://qeepl.com/ru" target="_blank">Qeepl: выбрать камеру хранения</a></span><span class="tag">2.01 вечером: заказ Магнит</span><span class="tag">Поезд обратно: сверить номер поезда</span>
+</div>
+</section>
+
+</main>
+<div class="pwa-tip" style="max-width:1080px;margin:0 auto 10px">📱 <b>На главный экран:</b> откройте файл в браузере телефона (Safari / Chrome) → меню «Поделиться» / «⋮» → <b>«Добавить на главный экран»</b> — планировщик будет открываться как приложение со значком 🎄.</div>
+<footer>🎄 Собрано с любовью к вашей поездке · 1–6 января · Краснодар ⇄ Москва</footer>
+<script>
+
+
+
+
+// ---- отсчёт до поезда 1 января 12:52 мск ----
+(function(){
+  var TRAIN = new Date("2027-01-01T12:52:00+03:00");
+  function tick(){
+    var el = document.getElementById('cdTime');
+    if(!el) return;
+    var diff = TRAIN - new Date();
+    if(diff <= 0){ el.textContent = '🎄 В пути! С праздником!'; return; }
+    var d = Math.floor(diff/86400000);
+    var h = Math.floor(diff%86400000/3600000);
+    var m = Math.floor(diff%3600000/60000);
+    var s = Math.floor(diff%60000/1000);
+    el.textContent = d + ' дн  ' + h + ' ч  ' + m + ' мин  ' + s + ' с';
+  }
+  tick();
+  setInterval(tick, 1000);
+})();
+
+// ---- вкладки ----
+var tabs = document.querySelectorAll('nav button');
+tabs.forEach(function(b){b.onclick=function(){
+  tabs.forEach(x=>x.classList.remove('active'));b.classList.add('active');
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById(b.dataset.tab).classList.add('active');
+  if(b.dataset.tab==='map'&&window._m){setTimeout(function(){window._m.invalidateSize()},80);}
+};});
+
+// ---- чек-листы с сохранением ----
+document.querySelectorAll('ul.check').forEach(function(ul,i){
+  ul.querySelectorAll('li').forEach(function(li,j){
+    var key='trip_'+i+'_'+j;
+    var cb=li.querySelector('input'), sp=li.querySelector('span');
+    if(localStorage.getItem(key)==='1'){cb.checked=true;li.classList.add('done');}
+    cb.addEventListener('change',function(){
+      localStorage.setItem(key,cb.checked?'1':'0');
+      li.classList.toggle('done',cb.checked);
+    });
+  });
+});
+
+// ---- погода Open-Meteo ----
+(function(){
+  fetch('https://api.open-meteo.com/v1/forecast?latitude=55.7558&longitude=37.6173&daily=temperature_2m_max,temperature_2m_min,weathercode,precipitation_probability_max&timezone=Europe%2FMoscow&forecast_days=7')
+  .then(r=>r.json()).then(function(d){
+    var box=document.getElementById('weatherBox');box.innerHTML='';
+    var names=['вс','пн','вт','ср','чт','пт','сб'];
+    var tmax=-99,tmin=99,snow=false;
+    d.daily.time.forEach(function(dt,i){
+      var date=new Date(dt);var lo=Math.round(d.daily.temperature_2m_min[i]),hi=Math.round(d.daily.temperature_2m_max[i]);
+      if(hi>tmax)tmax=hi;if(lo<tmin)tmin=lo;
+      var w=d.daily.weathercode[i];
+      var ico={0:'☀️',1:'🌤',2:'⛅',3:'☁️',45:'🌫',48:'🌫',51:'🌦',53:'🌦',55:'🌦',61:'🌧',63:'🌧',65:'🌧',66:'🌧',67:'🌧',71:'🌨',73:'🌨',75:'❄️',77:'🌨',80:'🌦',81:'🌦',82:'🌧',85:'🌨',86:'❄️',95:'⛈',96:'⛈',99:'⛈'}[w]||'🌡';
+      if([71,73,75,77,85,86].indexOf(w)>=0)snow=true;
+      box.insertAdjacentHTML('beforeend','<div class="wday"><div class="d">'+date.getDate()+'.'+(date.getMonth()+1)+' · '+names[date.getDay()]+'</div><div class="ico">'+ico+'</div><div class="t">'+hi+'° / '+lo+'°</div><div class="d">💧 '+d.daily.precipitation_probability_max[i]+'%</div></div>');
+    });
+    var hint=document.getElementById('wearHint');
+    hint.innerHTML='🧥 Прогноз: от <b>'+tmin+'°</b> до <b>'+tmax+'°</b>. '+
+      (tmax>-3?'Оттепель! Возможен мокрый снег и гололёд — обувь с протектором обязательно.':(tmin<-15?'Сильный мороз — термобельё, две шапки не помешают, каток может закрыть на технический перерыв.':'Классическая зимняя Москва: куртка + термобельё + перчатки.'))+
+      (snow?' ❄️ В прогнозе есть снег — берите запасные носки.':'');
+  }).catch(function(){
+    document.getElementById('weatherBox').innerHTML='<div class="wday">Нет соединения — откройте вкладку при интернете</div>';
+  });
+})();
+
+// ---- SVG-карта: переключение дней ----
+document.querySelectorAll('.mapswitch button').forEach(function(b){
+  b.onclick=function(){
+    document.querySelectorAll('.mapswitch button').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');
+    var svg=document.querySelector('#svgmap svg');
+    svg.classList.remove('dim','show3','show4','show5');
+    var d=b.dataset.day;
+    if(d!=='0'){ svg.classList.add('dim','show'+d); }
+  };
+});</script>
+</body>
+</html>
